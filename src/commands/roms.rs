@@ -21,6 +21,10 @@ pub struct RomsCommand {
     #[arg(long, global = true, visible_alias = "id")]
     pub platform_id: Option<u64>,
 
+    /// Filter by collection ID
+    #[arg(long, global = true)]
+    pub collection_id: Option<u64>,
+
     /// Page size limit
     #[arg(long, global = true)]
     pub limit: Option<u32>,
@@ -55,7 +59,7 @@ pub async fn handle(cmd: RomsCommand, client: &RommClient, format: OutputFormat)
             let ep = GetRoms {
                 search_term: cmd.search_term.clone(),
                 platform_id: cmd.platform_id,
-                collection_id: None,
+                collection_id: cmd.collection_id,
                 limit: cmd.limit,
                 offset: cmd.offset,
             };

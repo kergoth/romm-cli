@@ -11,6 +11,7 @@ use crate::client::RommClient;
 use crate::config::Config;
 
 pub mod api;
+pub mod collections;
 pub mod download;
 pub mod init;
 pub mod platforms;
@@ -82,6 +83,9 @@ pub enum Commands {
     /// Platform-related commands
     #[command(visible_aliases = ["platform", "p", "plats"])]
     Platforms(platforms::PlatformsCommand),
+    /// Collection-related commands
+    #[command(visible_aliases = ["collection", "c", "cols"])]
+    Collections(collections::CollectionsCommand),
     /// ROM-related commands
     #[command(visible_aliases = ["rom", "r"])]
     Roms(roms::RomsCommand),

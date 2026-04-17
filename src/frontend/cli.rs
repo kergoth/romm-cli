@@ -1,7 +1,7 @@
 use anyhow::{anyhow, Result};
 
 use crate::client::RommClient;
-use crate::commands::{api, download, platforms, roms, Commands, OutputFormat};
+use crate::commands::{api, collections, download, platforms, roms, Commands, OutputFormat};
 
 /// Execute one non-TUI CLI command.
 pub async fn run(command: Commands, client: &RommClient, global_json: bool) -> Result<()> {
@@ -13,6 +13,10 @@ pub async fn run(command: Commands, client: &RommClient, global_json: bool) -> R
         Commands::Platforms(cmd) => {
             let format = OutputFormat::from_flags(global_json, cmd.json);
             platforms::handle(cmd, client, format).await
+        }
+        Commands::Collections(cmd) => {
+            let format = OutputFormat::from_flags(global_json, cmd.json);
+            collections::handle(cmd, client, format).await
         }
         Commands::Roms(cmd) => {
             let format = OutputFormat::from_flags(global_json, cmd.json);

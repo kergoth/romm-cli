@@ -117,7 +117,7 @@ pub async fn handle(
             if name.is_none() && description.is_none() {
                 return Err(anyhow!("at least one of --name or --description is required"));
             }
-            let detail = svc
+            let detail = service
                 .update_collection(id, name.as_deref(), description.as_deref())
                 .await?;
             println!("{}", serde_json::to_string_pretty(&detail)?);
