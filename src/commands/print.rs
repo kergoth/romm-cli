@@ -1,5 +1,5 @@
 use crate::core::utils::truncate;
-use crate::types::{Platform, RomList};
+use crate::types::{Collection, Platform, RomList};
 
 /// Print a simple table of platforms with aligned columns.
 pub fn print_platforms_table(platforms: &[Platform]) {
@@ -115,6 +115,46 @@ pub fn print_roms_table(results: &RomList) {
             id_w = id_w,
             pid_w = pid_w,
             name_w = name_w
+        );
+    }
+}
+
+/// Print a simple table of collections with aligned columns.
+pub fn print_collections_table(collections: &[Collection]) {
+    if collections.is_empty() {
+        println!("No collections found.");
+        return;
+    }
+
+    let id_w = collections
+        .iter()
+        .map(|c| c.id.to_string().len())
+        .max()
+        .unwrap_or(2)
+        .max(2);
+    let name_w = collections
+        .iter()
+        .map(|c| c.name.len())
+        .max()
+        .unwrap_or(4)
+        .clamp(4, 40);
+    let type_w = 7usize; // "virtual" is the longest common type value
+
+    println!(
+        "{:>id_w$}  {:<name_w$}  {:<type_w$}  {:>4}",
+        "ID", "NAME", "TYPE", "ROMS",
+        id_w = id_w, name_w = name_w, type_w = type_w
+    );
+    for c in collections {
+        let name = truncate(&c.name, name_w);
+        let ctype = c.collection_type.as_deref().unwrap_or("-");
+        println!(
+            "{:>id_w$}  {:<name_w$}  {:<type_w$}  {:>4}",
+            c.id,
+            name,
+            ctype,
+            c.rom_count.unwrap_or(0),
+            id_w = id_w, name_w = name_w, type_w = type_w
         );
     }
 }
