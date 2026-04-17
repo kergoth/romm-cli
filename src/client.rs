@@ -332,6 +332,64 @@ impl RommClient {
         Ok(decode_json_response_body(&bytes))
     }
 
+    /// Send a multipart/form-data request and deserialize the JSON response.
+    ///
+    /// Use this for endpoints that require `multipart/form-data` (e.g. collection
+    /// create/update). Auth headers are applied identically to [`request_json`].
+    pub async fn request_form<T: serde::de::DeserializeOwned>(
+        &self,
+        method: &str,
+        path: &str,
+        form: reqwest::multipart::Form,
+    ) -> Result<T> {
+        let url = format!(
+            "{}/{}",
+            self.base_url.trim_end_matches('/'),
+            path.trim_start_matches('/')
+        );
+        let headers = self.build_headers()?;
+        let http_method = Method::from_bytes(method.as_bytes())
+            .map_err(|_| anyhow!("invalid HTTP method: {method}"))?;
+
+        let t0 = Instant::now();
+        let resp = self
+            .http
+            .request(http_method, &url)
+            .headers(headers)
+            .multipart(form)
+            .send()
+            .await
+            .map_err(|e| anyhow!("request error: {e}"))?;
+
+        let status = resp.status();
+        if self.verbose {
+            tracing::info!(
+                "[romm-cli] {} {} -> {} ({}ms)",
+                method,
+                path,
+                status.as_u16(),
+                t0.elapsed().as_millis()
+            );
+        }
+        if !status.is_success() {
+            let body = resp.text().await.unwrap_or_default();
+            return Err(anyhow!(
+                "ROMM API error: {} {} - {}",
+                status.as_u16(),
+                status.canonical_reason().unwrap_or(""),
+                body
+            ));
+        }
+
+        let bytes = resp
+            .bytes()
+            .await
+            .map_err(|e| anyhow!("read response body: {e}"))?;
+        let value = decode_json_response_body(&bytes);
+        serde_json::from_value(value)
+            .map_err(|e| anyhow!("failed to decode response for {} {}: {}", method, path, e))
+    }
+
     /// GET the OpenAPI spec from the server. Tries [`openapi_spec_urls`] in order (HTTP/HTTPS and
     /// `/openapi.json` vs `/api/openapi.json`). Uses [`resolve_openapi_root`] for the origin.
     pub async fn fetch_openapi_json(&self) -> Result<String> {
@@ -543,5 +601,16 @@ mod tests {
                 .any(|u| u == "https://example.test/openapi.json"),
             "{urls:?}"
         );
+    }
+
+    // This function is never called. It exists only to fail compilation if
+    // request_form<T>() is missing or has the wrong signature.
+    #[allow(dead_code)]
+    async fn assert_request_form_exists(client: &super::RommClient) {
+        let _: super::Result<serde_json::Value> = client.request_form::<serde_json::Value>(
+            "POST",
+            "/test",
+            reqwest::multipart::Form::new(),
+        ).await;
     }
 }
