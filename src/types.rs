@@ -97,3 +97,50 @@ pub struct Collection {
     pub collection_type: Option<String>,
     pub rom_count: Option<u64>,
 }
+
+/// Full collection response from GET/POST/PUT /api/collections/{id}.
+/// Wire names are snake_case matching the server JSON; no serde renames needed.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct CollectionDetail {
+    pub id: u64,
+    pub name: String,
+    pub description: Option<String>,
+    pub rom_ids: Vec<u64>,
+    pub rom_count: Option<u64>,
+    pub is_public: bool,
+    pub is_favorite: bool,
+    pub is_virtual: bool,
+    pub is_smart: bool,
+    pub url_cover: Option<String>,
+    pub owner_username: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn collection_detail_deserializes() {
+        let json = r#"{
+            "id": 1,
+            "name": "My Collection",
+            "description": "A test collection",
+            "rom_ids": [10, 20, 30],
+            "rom_count": 3,
+            "is_public": false,
+            "is_favorite": false,
+            "is_virtual": false,
+            "is_smart": false,
+            "url_cover": null,
+            "owner_username": "kergoth",
+            "created_at": "2026-01-01T00:00:00+00:00",
+            "updated_at": "2026-01-01T00:00:00+00:00"
+        }"#;
+        let detail: CollectionDetail = serde_json::from_str(json).unwrap();
+        assert_eq!(detail.id, 1);
+        assert_eq!(detail.rom_ids, vec![10, 20, 30]);
+        assert_eq!(detail.name, "My Collection");
+    }
+}
